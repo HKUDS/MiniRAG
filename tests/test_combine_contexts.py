@@ -24,7 +24,11 @@ def read_section(context, section):
 @pytest.mark.parametrize(
     "contents,retained",
     [
-        pytest.param(["first record", "雪山 café"], 2, id="short"),
+        pytest.param(
+            ["first record", "雪山 café", "left\u0085right", "left\u2028right", "left\u2029right"],
+            5,
+            id="short",
+        ),
         pytest.param(
             [f"record-{i} " + ("evidence " * 80).rstrip() for i in range(60)],
             None,
@@ -50,6 +54,23 @@ def test_combined_sections_obey_token_budget(section, contents, retained):
         assert 0 < len(actual) < len(contents)
     else:
         assert len(actual) == retained
+
+
+@pytest.mark.parametrize("extra_tokens", [0, 1])
+def test_combined_section_accepts_exact_budget(extra_tokens):
+    prefix = "id,\tcontent\n1,\t"
+    content = "boundary"
+    padding = 2000 - len(encode_string_by_tiktoken(prefix + content))
+    content += " token" * (padding + extra_tokens)
+    assert len(encode_string_by_tiktoken(prefix + content)) == 2000 + extra_tokens
+
+    context = make_context("Sources", [["id", "content"], [0, content]])
+    combined = read_section(combine_contexts(context, ""), "Sources")
+
+    if extra_tokens:
+        assert combined == "id,\tcontent"
+    else:
+        assert combined == prefix + content
 
 
 @pytest.mark.parametrize("missing", [False, True])

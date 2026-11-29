@@ -1031,7 +1031,7 @@ def combine_contexts(high_level_context, low_level_context):
 
     def truncate_context(context):
         result = ""
-        for line in context.splitlines():
+        for line in context.split("\n"):
             candidate = f"{result}\n{line}" if result else line
             if len(encode_string_by_tiktoken(candidate)) > 2000:
                 break
