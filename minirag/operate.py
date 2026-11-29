@@ -1005,6 +1005,11 @@ async def hybrid_query(
 
 
 def combine_contexts(high_level_context, low_level_context):
+    """Merge hybrid contexts with at most 2,000 tokens per CSV section.
+
+    Keep complete lines, including the header, rather than embedding a list
+    of overlapping chunks in the prompt or cutting a line in the middle.
+    """
     # Function to extract entities, relationships, and sources from context strings
 
     def extract_sections(context):
@@ -1023,6 +1028,15 @@ def combine_contexts(high_level_context, low_level_context):
         sources = sources_match.group(1) if sources_match else ""
 
         return entities, relationships, sources
+
+    def truncate_context(context):
+        result = ""
+        for line in context.split("\n"):
+            candidate = f"{result}\n{line}" if result else line
+            if len(encode_string_by_tiktoken(candidate)) > 2000:
+                break
+            result = candidate
+        return result
 
     # Extract sections from both contexts
 
@@ -1045,17 +1059,15 @@ def combine_contexts(high_level_context, low_level_context):
     # Combine and deduplicate the entities
 
     combined_entities = process_combine_contexts(hl_entities, ll_entities)
-    combined_entities = chunking_by_token_size(combined_entities, max_token_size=2000)
+    combined_entities = truncate_context(combined_entities)
     # Combine and deduplicate the relationships
     combined_relationships = process_combine_contexts(
         hl_relationships, ll_relationships
     )
-    combined_relationships = chunking_by_token_size(
-        combined_relationships, max_token_size=2000
-    )
+    combined_relationships = truncate_context(combined_relationships)
     # Combine and deduplicate the sources
     combined_sources = process_combine_contexts(hl_sources, ll_sources)
-    combined_sources = chunking_by_token_size(combined_sources, max_token_size=2000)
+    combined_sources = truncate_context(combined_sources)
     # Format the combined context
     return f"""
 -----Entities-----
