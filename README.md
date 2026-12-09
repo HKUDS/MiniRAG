@@ -42,6 +42,8 @@ MiniRAG employs a streamlined workflow built on the key components: heterogeneou
 
 ## Install
 
+MiniRAG requires Python 3.9 or newer (as declared in `setup.py`).
+
 * Install from source (Recommend)
 
 ```bash
