@@ -21,6 +21,7 @@ python-docx
 python-dotenv
 python-pptx
 rouge
+sentence-transformers
 
 setuptools
 tenacity
